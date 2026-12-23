@@ -15,7 +15,7 @@ Beam is an offline-first Android engine-building and testing simulator. The main
 
 ## Material and manufacturing system
 
-The 3D workshop offers independent PBR finish selection for major engine components, including billet/cast aluminum, titanium, forged/cast iron, stainless steel, fiber-weave, copper, nickel, ceramic, rubber and paint finishes. CC0 ambientCG color, normal, roughness and metalness maps are downloaded during CI and packaged into the offline APK. These visual material presets are not yet a validated metallurgy or fatigue model.
+The 3D workshop offers independent PBR finish selection for major engine components, including billet/cast aluminum, titanium, forged/cast iron, stainless steel, fiber-weave, copper, nickel, ceramic, rubber and paint finishes. CC0 ambientCG color, normal, roughness and metalness maps are downloaded during CI and packaged into the offline APK. The material presets also feed approximate density-based engine mass and relative strength factors into build estimates. This is a simplified model, not validated metallurgy, fatigue or thermal analysis.
 
 ## Simulation scope and accuracy
 
