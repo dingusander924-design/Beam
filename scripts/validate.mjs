@@ -7,6 +7,8 @@ const pkg=JSON.parse(await fs.readFile(new URL('../package.json',import.meta.url
 assert.equal(config.appId,'com.custom.v16beam');assert.equal(config.webDir,'www');
 assert.ok(pkg.dependencies['@capacitor/core']);assert.ok(pkg.dependencies['@capacitor/android']);assert.ok(pkg.dependencies.three);assert.ok(pkg.devDependencies.esbuild);
 assert.match(html,/<canvas id="scene"/);assert.match(html,/ENGINE BUILDER/);assert.match(html,/DYNO LAB/);assert.match(html,/CAR BUILDER/);assert.match(html,/id="turboCount"/);assert.match(html,/id="scSize"/);assert.match(html,/id="cylinders"/);
+for(const id of ['matBlock','matHead','matLiner','matPiston','matRod','matCrank','matIntake','matExhaust','matTurbo','matTurboComp','matSC'])assert.ok(html.includes('id="'+id+'"'),'Missing component material selector: '+id);
+assert.ok(js.includes('const materialDefs='));assert.ok(js.includes('function getMaterial('));
 assert.match(js,/from 'three'/);assert.match(js,/OrbitControls/);assert.match(js,/function model\(/);assert.match(js,/function rebuildEngine\(/);assert.match(js,/function drawGraphs\(/);assert.match(js,/localStorage/);assert.match(js,/createOscillator/);
 assert.match(html,/<script type=\"module\" src=\"\.\/app\.js\"><\/script>/,'The local bundled app entrypoint must be loaded.');
 assert.doesNotMatch(html,/<script[^>]+src=\"https?:/i,'No remote scripts may be loaded.');
