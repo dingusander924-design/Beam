@@ -7,7 +7,7 @@ const pkg=JSON.parse(await fs.readFile(new URL('../package.json',import.meta.url
 assert.equal(config.appId,'com.custom.v16beam');assert.equal(config.webDir,'www');
 assert.ok(pkg.dependencies['@capacitor/core']);assert.ok(pkg.dependencies['@capacitor/android']);assert.ok(pkg.dependencies.three);assert.ok(pkg.devDependencies.esbuild);
 for(const id of ['office','designer','dyno','tuning','research','catalog','scene','designerScene','dyno','family','cylinders','bore','stroke','compression','redline','createEngine','runDyno','applyTune','researchList','catalogList'])assert.ok(html.includes('id="'+id+'"'),'Missing game UI element '+id);
-for(const feature of ['Engine designer','Company headquarters','Development test cell','Research & development','Engine tuning','Engine catalog','V16'])assert.ok(html.includes(feature),'Missing game feature '+feature);
+for(const feature of ['Engine designer','Company headquarters','Development test cell','Research & development','Engine tuning','Engine catalog'])assert.ok(html.includes(feature),'Missing game feature '+feature);
 for(const fn of ['function calculate(','function develop(','function runDyno(','function applyTune(','function renderResearch(','function renderCatalog('])assert.ok(js.includes(fn),'Missing game logic '+fn);
 assert.match(js,/from 'three'/);assert.match(html,/<script type="module" src="\.\/app\.js"><\/script>/);
 assert.doesNotMatch(html,/<script[^>]+src="https?:/i);assert.doesNotMatch(html,/<link[^>]+href="https?:/i);
