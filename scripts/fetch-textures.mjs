@@ -8,6 +8,14 @@ const out=path.join(root,'www','assets','pbr');
 const temp=await import('node:fs/promises').then(m=>m.mkdtemp(path.join(os.tmpdir(),'beam-pbr-')));
 const assets=[
   {id:'Metal050A',folder:'aluminum'},
+  {id:'Metal049A',folder:'billet'},
+  {id:'Metal059A',folder:'titanium'},
+  {id:'Metal053A',folder:'forgedIron'},
+  {id:'Metal052C',folder:'castIron'},
+  {id:'Fabric004',folder:'carbon'},
+  {id:'Metal012',folder:'copper'},
+  {id:'Metal060C',folder:'nickel'},
+  {id:'Porcelain001',folder:'ceramic'},
   {id:'Metal009',folder:'steel'},
   {id:'Rubber001',folder:'rubber'},
   {id:'Paint001',folder:'paint'},

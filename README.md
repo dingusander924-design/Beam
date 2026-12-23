@@ -13,6 +13,10 @@ Beam is an offline-first Android engine-building and testing simulator. The main
 - Secondary car workshop with vehicle type, drivetrain, transmission, gearing, mass, chassis, suspension, tires and brakes.
 - Local build persistence, synthesized engine audio and touch-friendly landscape UI.
 
+## Material and manufacturing system
+
+The 3D workshop offers independent PBR finish selection for major engine components, including billet/cast aluminum, titanium, forged/cast iron, stainless steel, fiber-weave, copper, nickel, ceramic, rubber and paint finishes. CC0 ambientCG color, normal, roughness and metalness maps are downloaded during CI and packaged into the offline APK. These visual material presets are not yet a validated metallurgy or fatigue model.
+
 ## Simulation scope and accuracy
 
 This is an engineering-oriented game simulation, not a validated engine-design package. Power, torque, airflow, boost interaction, thermal load, reliability and failure indicators are estimates based on simplified models. They are not suitable for real-world engine design, safety decisions or component selection. The 3D assembly is procedural visualization with animated piston/rod motion; it is not a finite-element or full gas-dynamics simulation. The catalog is broad and modular, but does not claim to represent literally every physically possible engine.
