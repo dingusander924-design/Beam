@@ -37,10 +37,10 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android 17 platform tools
+      - name: Install Android 16 platform tools
         run: |
           yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platform-tools" "platforms;android-37"
+          sdkmanager "platform-tools" "platforms;android-36"
 
       - name: Install JavaScript dependencies
         run: npm install --no-audit --no-fund
