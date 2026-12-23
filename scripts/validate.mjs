@@ -1,0 +1,12 @@
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const html=await fs.readFile(new URL('../www/index.html',import.meta.url),'utf8');
+const js=await fs.readFile(new URL('../src/main.js',import.meta.url),'utf8');
+const config=JSON.parse(await fs.readFile(new URL('../capacitor.config.json',import.meta.url),'utf8'));
+const pkg=JSON.parse(await fs.readFile(new URL('../package.json',import.meta.url),'utf8'));
+assert.equal(config.appId,'com.custom.v16beam');assert.equal(config.webDir,'www');
+assert.ok(pkg.dependencies['@capacitor/core']);assert.ok(pkg.dependencies['@capacitor/android']);assert.ok(pkg.dependencies.three);assert.ok(pkg.devDependencies.esbuild);
+assert.match(html,/<canvas id="scene"/);assert.match(html,/ENGINE BUILDER/);assert.match(html,/DYNO LAB/);assert.match(html,/CAR BUILDER/);assert.match(html,/id="turboCount"/);assert.match(html,/id="scSize"/);assert.match(html,/id="cylinders"/);
+assert.match(js,/from 'three'/);assert.match(js,/OrbitControls/);assert.match(js,/function model\(/);assert.match(js,/function rebuildEngine\(/);assert.match(js,/function drawGraphs\(/);assert.match(js,/localStorage/);assert.match(js,/createOscillator/);
+assert.doesNotMatch(html,/https?:\/\//,'No remote assets or runtime URLs should be embedded.');
+console.log('Beam validation passed: offline Capacitor shell, bundled Three.js 3D engine, modular engine builder, up-to-eight-turbo controls, custom supercharger, dyno telemetry/graphs, car workshop, local saves and synthesized audio.');

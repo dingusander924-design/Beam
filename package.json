@@ -1,0 +1,22 @@
+{
+  "name": "beam-engine-lab",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Offline 3D engine construction, tuning, dyno testing and vehicle workshop for Android.",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=esm --outfile=www/app.js",
+    "android:prepare": "node scripts/patch-android.mjs",
+    "android:sync": "npm run build && cap sync android",
+    "validate": "npm run build && node scripts/validate.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.1.1",
+    "@capacitor/core": "9.1.1",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.1.1",
+    "esbuild": "0.25.10"
+  }
+}
