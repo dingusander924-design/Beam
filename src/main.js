@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 const $=id=>document.getElementById(id), num=id=>Number($(id).value), checked=id=>$(id).checked;
-const ids=['family','layout','cylinders','angle','displacement','cycle','bore','stroke','compression','redline','cam','springs','mass','strength','forgedPistons','forgedRods','forgedCrank','drySump','turboCount','turboMode','turboSize','boostTarget','turbineAR','spool','scEnabled','scType','scSize','scSizeCustom','scBoost','scDrive','scEff','icEff','fuel','injection','timing','afr','cooling','exhaust','matBlock','matHead','matLiner','matPiston','matRod','matCrank','matIntake','matExhaust','matTurbo','matTurboComp','matSC','camDuration','camLift','lobeSep','valveSize','springRate','injectorFlow','fuelPressure','pumpFlow','ignitionAdvance','revCut','oilPressureTarget','oilFlow','radiator','fan','intercoolerSize','exhaustDiameter','muffler','wastegate','boostControl','ve','mechEff','combEff','ambientPressure','intakeTemp','bsfc','mbtTiming','turboFlowRating','valveMass','exhaustLength'];
+const ids=['family','layout','cylinders','angle','displacement','cycle','bore','stroke','compression','redline','cam','springs','mass','strength','forgedPistons','forgedRods','forgedCrank','drySump','turboCount','turboMode','turboSize','boostTarget','turbineAR','spool','scEnabled','scType','scSize','scSizeCustom','scBoost','scDrive','scEff','icEff','fuel','injection','timing','afr','cooling','exhaust','matBlock','matHead','matLiner','matPiston','matRod','matCrank','matIntake','matExhaust','matTurbo','matTurboComp','matSC','camDuration','camLift','lobeSep','valveSize','springRate','injectorFlow','fuelPressure','pumpFlow','ignitionAdvance','revCut','oilPressureTarget','oilFlow','radiator','fan','intercoolerSize','exhaustDiameter','muffler','wastegate','boostControl','ve','mechEff','combEff','ambientPressure','intakeTemp','bsfc','mbtTiming','turboFlowRating','valveMass','exhaustLength','rotorVolume'];
 const state={rpm:850,boost:0,temp:82,oil:48,egt:420,afr:14.7,torque:0,hp:0,stress:0,reliability:92,run:false,runStart:0,runRpm:850,runData:[],fault:'No active faults.',cutaway:false,sound:true,phase:0,tab:'engine'};
 function fmt(n){return Math.round(n).toLocaleString('en-US')}
 function config(){return {family:$('family').value,layout:$('layout').value,cyl:num('cylinders'),angle:num('angle'),disp:num('displacement'),cycle:$('cycle').value,bore:num('bore'),stroke:num('stroke'),compression:num('compression'),redline:Math.min(num('redline'),Number($('revCut')?.value)||num('redline')),cam:num('cam'),springs:num('springs'),mass:num('mass'),strength:num('strength'),forgedPistons:checked('forgedPistons'),forgedRods:checked('forgedRods'),forgedCrank:checked('forgedCrank'),drySump:checked('drySump'),turbo:num('turboCount'),turboMode:$('turboMode').value,turboSize:num('turboSize'),turboSizes:[...document.querySelectorAll('.turbo-size')].map(e=>Number(e.value)),boost:num('boostTarget'),ar:num('turbineAR')/100,spool:num('spool'),sc:checked('scEnabled'),scType:$('scType').value,scSize:Math.max(.05,Number($('scSizeCustom').value)||num('scSize')),scBoost:num('scBoost'),scDrive:num('scDrive')/10,scEff:num('scEff'),ic:num('icEff'),fuel:$('fuel').value,afr:num('afr'),cool:num('cooling'),exhaust:num('exhaust'),matBlock:$('matBlock').value,matHead:$('matHead').value,matLiner:$('matLiner').value,matPiston:$('matPiston').value,matRod:$('matRod').value,matCrank:$('matCrank').value,matIntake:$('matIntake').value,matExhaust:$('matExhaust').value,matTurbo:$('matTurbo').value,matTurboComp:$('matTurboComp').value,matSC:$('matSC').value}}
@@ -12,11 +12,12 @@ function model(c=config(),rpmPoint=null){
  const rpmPeak=Math.min(rpmLimit*.72,rpmLimit-(c.cam*7));
  const rpm=Math.max(600,Math.min(rpmLimit,rpmPoint??rpmPeak));
  const boreM=c.bore/1000,strokeM=c.stroke/1000;
- const geometricDisplacementM3=c.cyl*Math.PI*boreM*boreM*strokeM/4;
+ const pistonDisplacementM3=c.cyl*Math.PI*boreM*boreM*strokeM/4;
+ const geometricDisplacementM3=c.family==='rotary'?c.cyl*val('rotorVolume',650)/1e6:pistonDisplacementM3;
  const geometricDisplacementL=geometricDisplacementM3*1000;
  const configuredDisplacementM3=c.disp/1000;
  const displacementMismatchPct=Math.abs(geometricDisplacementM3-configuredDisplacementM3)/Math.max(1e-9,configuredDisplacementM3)*100;
- const cyclesPerSecond= rpm/(c.cycle==='2-stroke'?60:120);
+ const cyclesPerSecond=c.family==='rotary'?rpm/60:rpm/(c.cycle==='2-stroke'?60:120);
  const ambientKPa=val('ambientPressure',101.325),intakeK=val('intakeTemp',25)+273.15;
  const boostBase=c.turbo?c.boost:0;
  const scBoost=c.sc?c.scBoost*(c.scEff/85):0;
