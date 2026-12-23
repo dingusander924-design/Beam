@@ -2,62 +2,61 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 const $=id=>document.getElementById(id), num=id=>Number($(id).value), checked=id=>$(id).checked;
-const ids=['family','layout','cylinders','angle','displacement','cycle','bore','stroke','compression','redline','cam','springs','mass','strength','forgedPistons','forgedRods','forgedCrank','drySump','turboCount','turboMode','turboSize','boostTarget','turbineAR','spool','scEnabled','scType','scSize','scSizeCustom','scBoost','scDrive','scEff','icEff','fuel','injection','timing','afr','cooling','exhaust','matBlock','matHead','matLiner','matPiston','matRod','matCrank','matIntake','matExhaust','matTurbo','matTurboComp','matSC'];
+const ids=['family','layout','cylinders','angle','displacement','cycle','bore','stroke','compression','redline','cam','springs','mass','strength','forgedPistons','forgedRods','forgedCrank','drySump','turboCount','turboMode','turboSize','boostTarget','turbineAR','spool','scEnabled','scType','scSize','scSizeCustom','scBoost','scDrive','scEff','icEff','fuel','injection','timing','afr','cooling','exhaust','matBlock','matHead','matLiner','matPiston','matRod','matCrank','matIntake','matExhaust','matTurbo','matTurboComp','matSC','camDuration','camLift','lobeSep','valveSize','springRate','injectorFlow','fuelPressure','pumpFlow','ignitionAdvance','revCut','oilPressureTarget','oilFlow','radiator','fan','intercoolerSize','exhaustDiameter','muffler','wastegate','boostControl','ve','mechEff','combEff','ambientPressure','intakeTemp','bsfc'];
 const state={rpm:850,boost:0,temp:82,oil:48,egt:420,afr:14.7,torque:0,hp:0,stress:0,reliability:92,run:false,runStart:0,runRpm:850,runData:[],fault:'No active faults.',cutaway:false,sound:true,phase:0,tab:'engine'};
 function fmt(n){return Math.round(n).toLocaleString('en-US')}
 function config(){return {family:$('family').value,layout:$('layout').value,cyl:num('cylinders'),angle:num('angle'),disp:num('displacement'),cycle:$('cycle').value,bore:num('bore'),stroke:num('stroke'),compression:num('compression'),redline:Math.min(num('redline'),Number($('revCut')?.value)||num('redline')),cam:num('cam'),springs:num('springs'),mass:num('mass'),strength:num('strength'),forgedPistons:checked('forgedPistons'),forgedRods:checked('forgedRods'),forgedCrank:checked('forgedCrank'),drySump:checked('drySump'),turbo:num('turboCount'),turboMode:$('turboMode').value,turboSize:num('turboSize'),turboSizes:[...document.querySelectorAll('.turbo-size')].map(e=>Number(e.value)),boost:num('boostTarget'),ar:num('turbineAR')/100,spool:num('spool'),sc:checked('scEnabled'),scType:$('scType').value,scSize:Math.max(.05,Number($('scSizeCustom').value)||num('scSize')),scBoost:num('scBoost'),scDrive:num('scDrive')/10,scEff:num('scEff'),ic:num('icEff'),fuel:$('fuel').value,afr:num('afr'),cool:num('cooling'),exhaust:num('exhaust'),matBlock:$('matBlock').value,matHead:$('matHead').value,matLiner:$('matLiner').value,matPiston:$('matPiston').value,matRod:$('matRod').value,matCrank:$('matCrank').value,matIntake:$('matIntake').value,matExhaust:$('matExhaust').value,matTurbo:$('matTurbo').value,matTurboComp:$('matTurboComp').value,matSC:$('matSC').value}}
-function model(c=config()){
- const tune=(id,fallback)=>{const v=Number($(id)?.value);return Number.isFinite(v)?v:fallback;};const tunedRedline=Math.min(c.redline,tune('revCut',c.redline));const camDuration=tune('camDuration',260),camLift=tune('camLift',12),injectorFlow=tune('injectorFlow',850),fuelPressure=tune('fuelPressure',4),ignitionAdvance=tune('ignitionAdvance',18),boostDuty=tune('boostControl',65),wastegate=tune('wastegate',14),exhaustDiameter=tune('exhaustDiameter',76),muffler=tune('muffler',20);
- const cycle=c.cycle==='2-stroke'?2:c.cycle==='Atkinson'?.9:c.cycle==='Miller'?.95:1;
- const fuel={ '91 octane gasoline':1,'93 octane gasoline':1.035,E85:1.12,'Race gasoline':1.1,Methanol:1.04,Diesel:.9,Nitromethane:1.32,Hydrogen:.95}[c.fuel]||1;
- const family=c.family==='rotary'?1.12:c.family==='opposed'?1.05:c.family==='radial'?.98:1;
- const rpmPeak=Math.min(tunedRedline*.72, tunedRedline-(c.cam*7));
- const turboPressure=c.turbo?c.boost*(c.turboMode==='Compound'?1.28:c.turboMode==='Sequential'?1.08:1):0;
- const scPressure=c.sc?c.scBoost*(c.scEff/85):0;
- const boostBase=Math.min(100, c.turbo&&c.sc? turboPressure+scPressure*.62 : c.turbo?turboPressure:scPressure);const boost=Math.min(boostBase,wastegate*1.5)*(boostDuty/65);
- const individualAvg=c.turboSizes?.length?c.turboSizes.reduce((a,b)=>a+b,0)/c.turboSizes.length:c.turboSize;
- const turboFlow=c.turbo?Math.pow(Math.max(.35,individualAvg/68),.28)*(1+.035*(c.turbo-1)):1;
- const pressureRatio=1+(boost/14.7)*turboFlow;
- const chargeTemp=1+(boost/100)*(1-c.ic/125);
- const efficiency=Math.max(.38,Math.min(1.28,(.72+c.compression*.012+c.cam*.0011)*(c.afr>10&&c.afr<13.2?1:.91)*(c.exhaust/100)*fuel/chargeTemp)*(Math.min(1.18,Math.max(.55,injectorFlow/850)))*(Math.min(1.12,Math.max(.75,fuelPressure/4)))*(1+(ignitionAdvance-18)*.002)*(1+(camDuration-260)*.0007)*(1+(camLift-12)*.012)*(1+(exhaustDiameter-76)*.0015)*(1-muffler/350));
+function model(c=config(),rpmPoint=null){
+ const val=(id,fallback)=>{const n=Number($(id)?.value);return Number.isFinite(n)?n:fallback;};
+ const rpmLimit=Math.min(c.redline,val('revCut',c.redline));
+ const rpmPeak=Math.min(rpmLimit*.72,rpmLimit-(c.cam*7));
+ const rpm=Math.max(600,Math.min(rpmLimit,rpmPoint??rpmPeak));
  const boreM=c.bore/1000,strokeM=c.stroke/1000;
- const geometricDisplacementM3=c.cyl*Math.PI*Math.pow(boreM,2)*strokeM/4;
+ const geometricDisplacementM3=c.cyl*Math.PI*boreM*boreM*strokeM/4;
  const geometricDisplacementL=geometricDisplacementM3*1000;
  const configuredDisplacementM3=c.disp/1000;
  const displacementMismatchPct=Math.abs(geometricDisplacementM3-configuredDisplacementM3)/Math.max(1e-9,configuredDisplacementM3)*100;
- const cyclesPerSecond=c.cycle==='2-stroke'?tunedRedline/60:tunedRedline/120;
- const ambientKPa=tune('ambientPressure',101.325),intakeK=tune('intakeTemp',25)+273.15;
- const manifoldAbsKPa=ambientKPa+boost*6.894757/1;
- const manifoldDensity=(manifoldAbsKPa*1000)/(287.05*intakeK);
- const ve=tune('ve',90)/100,airMassFlow=manifoldDensity*configuredDisplacementM3*cyclesPerSecond*ve;
- const afrTarget=Math.max(5,c.afr),fuelMassFlow=airMassFlow/afrTarget;
- const fuelFlowGph=fuelMassFlow*3600*1000;
- const injectorCapacityGph=injectorFlow*c.cyl*tunedRedline/120/1000*60;
- const pumpCapacityGph=tune('pumpFlow',450)*1000/60;
- const fuelCapacityRatio=Math.min(1,injectorCapacityGph/Math.max(1,fuelFlowGph),pumpCapacityGph/Math.max(1,fuelFlowGph));
+ const cyclesPerSecond= rpm/(c.cycle==='2-stroke'?60:120);
+ const ambientKPa=val('ambientPressure',101.325),intakeK=val('intakeTemp',25)+273.15;
+ const boostBase=c.turbo?c.boost*(c.turboMode==='Compound'?1.28:c.turboMode==='Sequential'?1.08:1):0;
+ const scBoost=c.sc?c.scBoost*(c.scEff/85):0;
+ const commandedBoost=Math.min(100,c.turbo&&c.sc?boostBase+scBoost*.62:c.turbo?boostBase:scBoost);
+ const boost=Math.min(commandedBoost,val('wastegate',14)*1.5)*(val('boostControl',65)/65);
+ const manifoldAbsKPa=ambientKPa+boost*6.894757;
+ const manifoldDensity=manifoldAbsKPa*1000/(287.05*intakeK);
+ const baseVE=val('ve',90)/100;
+ const duration=val('camDuration',260),lobeSep=val('lobeSep',112);
+ const overlapFactor=Math.max(.72,Math.min(1.08,1-(duration-260)*.0007+(lobeSep-112)*.001));
+ const effectiveVE=baseVE*overlapFactor;
+ const airMassFlow=manifoldDensity*configuredDisplacementM3*cyclesPerSecond*effectiveVE;
+ const afr=Math.max(5,c.afr),fuelMassFlow=airMassFlow/afr;
+ const fuelDensity=({'91 octane gasoline':0.745,'93 octane gasoline':0.745,E85:0.789,'Race gasoline':0.745,Methanol:0.792,Diesel:0.832,Nitromethane:1.137,Hydrogen:0.000084}[c.fuel]||0.745);
+ const fuelFlowLph=fuelMassFlow*3600/fuelDensity;
+ const injectorFlow=val('injectorFlow',850)*Math.sqrt(val('fuelPressure',4)/3);
+ const injectorCapacityLph=injectorFlow*c.cyl*.85*60/1000;
+ const pumpCapacityLph=val('pumpFlow',450);
+ const fuelCapacityRatio=Math.min(1,injectorCapacityLph/Math.max(1e-9,fuelFlowLph),pumpCapacityLph/Math.max(1e-9,fuelFlowLph));
  const fuelLHV=({'91 octane gasoline':43.0,'93 octane gasoline':43.0,E85:29.7,'Race gasoline':43.0,Methanol:19.9,Diesel:42.6,Nitromethane:11.3,Hydrogen:120}[c.fuel]||43.0)*1e6;
+ const bsfcInput=val('bsfc',280);
+ const referenceThermalEfficiency=3.6e9/(bsfcInput*fuelLHV);
+ const referenceCompression=1-Math.pow(1/10.5,.35);
  const compressionEfficiency=1-Math.pow(1/Math.max(1.01,c.compression),.35);
- const combustionEfficiency=tune('combEff',95)/100,mechanicalEfficiency=tune('mechEff',85)/100;
- const thermalEfficiency=Math.max(.08,Math.min(.48,compressionEfficiency*combustionEfficiency*.52));
- const chemicalPower=fuelMassFlow*fuelLHV;
- const brakePowerW=chemicalPower*thermalEfficiency*mechanicalEfficiency*fuelCapacityRatio;
+ const thermalEfficiency=Math.max(.05,Math.min(.48,referenceThermalEfficiency*(compressionEfficiency/referenceCompression)*(val('combEff',95)/95)*(val('mechEff',85)/85)));
+ const chemicalPowerW=fuelMassFlow*fuelLHV;
+ const brakePowerW=chemicalPowerW*thermalEfficiency*fuelCapacityRatio;
  const hp=brakePowerW/745.699872;
- const torqueNm=brakePowerW/(2*Math.PI*tunedRedline/60);
- const torque=torqueNm*0.737562;
- const fuelFlowLph=fuelMassFlow*3600/(c.fuel==='Diesel'?.832:c.fuel==='E85'?.789:c.fuel==='Methanol'?.792:c.fuel==='Hydrogen'?.000084:0.745);
- const bsfcActual=fuelMassFlow>0?fuelMassFlow*3600*1000/(brakePowerW/1000):0;
- const baseWeight=95+c.disp*31+c.cyl*3.8+(c.turbo*11)+(c.sc?c.scSize*8:0)+(c.drySump?8:0);
- const partWeights={matBlock:40,matHead:22,matLiner:9,matPiston:7,matRod:8,matCrank:18,matIntake:5,matExhaust:11,matTurbo:3.5*c.turbo,matTurboComp:2.2*c.turbo,matSC:c.sc?c.scSize*2.5:0};
- const materialDelta=Object.entries(partWeights).reduce((sum,[key,kg])=>sum+kg*((materialPhysics[c[key]]?.density??2.7)/2.7-1),0);
- const loadParts=['matBlock','matHead','matLiner','matPiston','matRod','matCrank'];
- const materialStrength=loadParts.reduce((sum,key)=>sum+(materialPhysics[c[key]]?.strength??1),0)/loadParts.length;
- const weight=Math.max(30,Math.round(baseWeight+materialDelta));
- const safeBoost=Math.max(5,(c.strength/100)*materialStrength*((c.forgedPistons?1.22:1)*(c.forgedRods?1.18:1)*(c.forgedCrank?1.14:1))*36/c.compression*10.5);
- const stress=Math.max(0,Math.min(100,(boost/safeBoost)*48+(c.redline/16000)*22+(c.compression/18)*13+(c.cam/100)*9-(c.strength/100)*12));
- return {hp:Math.round(hp),torque:Math.round(torque),weight,geometricDisplacementL:+geometricDisplacementL.toFixed(3),displacementMismatchPct:+displacementMismatchPct.toFixed(1),airMassFlowKgS:+airMassFlow.toFixed(4),fuelMassFlowKgS:+fuelMassFlow.toFixed(5),fuelFlowLph:+fuelFlowLph.toFixed(2),bsfcGkWh:+bsfcActual.toFixed(1),fuelCapacityRatio:+fuelCapacityRatio.toFixed(3),thermalEfficiency:+thermalEfficiency.toFixed(3),materialStrength:+materialStrength.toFixed(2),safeBoost:Math.round(safeBoost),boost:Math.round(boost*10)/10,rpmPeak:Math.round(rpmPeak),stress:Math.round(stress),induction:(c.turbo?`${c.turbo}× turbo`: 'NA')+(c.sc?' + '+c.scType:'')};
+ const torqueNm=brakePowerW/(2*Math.PI*rpm/60);
+ const torqueLbFt=torqueNm*.737562;
+ const actualBsfc=brakePowerW>0?fuelMassFlow*3.6e9/(brakePowerW/1000):0;
+ const valveAreaM2=Math.PI*(val('valveSize',38)/1000)*(val('camLift',12)/1000)*2*c.cyl;
+ const materialStrength=['matBlock','matHead','matLiner','matPiston','matRod','matCrank'].reduce((sum,key)=>sum+(materialPhysics[c[key]]?.strength??1),0)/6;
+ const bMEPPa=brakePowerW/(configuredDisplacementM3*rpm/120*2*Math.PI);
+ const safeBoostIndex=(c.strength/100)*materialStrength*(c.forgedPistons?1.22:1)*(c.forgedRods?1.18:1)*(c.forgedCrank?1.14:1);
+ const stressIndex=Math.max(0,Math.min(100,(bMEPPa/2.2)*35+(rpm/rpmLimit)*20+(c.compression/18)*12-(safeBoostIndex-1)*10));
+ return {hp:Math.round(hp),torque:Math.round(torqueLbFt),torqueNm:+torqueNm.toFixed(1),weight:null,geometricDisplacementL:+geometricDisplacementL.toFixed(3),displacementMismatchPct:+displacementMismatchPct.toFixed(1),airMassFlowKgS:+airMassFlow.toFixed(4),fuelMassFlowKgS:+fuelMassFlow.toFixed(5),fuelFlowLph:+fuelFlowLph.toFixed(2),bsfcGkWh:+actualBsfc.toFixed(1),fuelCapacityRatio:+fuelCapacityRatio.toFixed(3),thermalEfficiency:+thermalEfficiency.toFixed(3),materialStrength:+materialStrength.toFixed(2),bMEPbar:+(bMEPPa/1e5).toFixed(2),valveAreaCm2:+(valveAreaM2*1e4).toFixed(2),boost:+boost.toFixed(1),rpmPeak:Math.round(rpmPeak),rpm,stress:Math.round(stressIndex),induction:(c.turbo?c.turbo+'× turbo':'NA')+(c.sc?' + '+c.scType:'')};
 }
 function updateOutputs(){const c=config(),m=model(c);const outputs={cylOut:`${c.cyl}`,angleOut:`${c.angle}°`,dispOut:`${c.disp.toFixed(1)} L`,boreOut:`${c.bore} mm`,strokeOut:`${c.stroke} mm`,compressionOut:`${c.compression.toFixed(1)}:1`,redlineOut:`${fmt(c.redline)} RPM`,camOut:c.cam,springOut:c.springs,massOut:c.mass,strengthOut:`${c.strength}%`,turboCountOut:c.turbo,turboSizeOut:`${c.turboSize} mm`,boostOut:`${c.boost} PSI`,arOut:c.ar.toFixed(2),spoolOut:c.spool,scSizeOut:`${c.scSize.toFixed(1)} L`,scBoostOut:`${c.scBoost} PSI`,driveOut:`${c.scDrive.toFixed(1)}:1`,effOut:`${c.scEff}%`,icOut:`${c.ic}%` ,afrOut:c.afr.toFixed(1),coolingOut:`${c.cool}%`,exhaustOut:`${c.exhaust}%`,rampOut:`${num('ramp')} RPM/s`};for(const [id,v] of Object.entries(outputs))$(id).textContent=v;
- $('hpStat').textContent=fmt(m.hp);$('torqueStat').textContent=fmt(m.torque);$('weightStat').textContent=fmt(m.weight);$('dispCalc').textContent=m.geometricDisplacementL+' L';$('airFlowCalc').textContent=m.airMassFlowKgS+' kg/s';$('fuelFlowCalc').textContent=m.fuelFlowLph+' L/h';$('bsfcCalc').textContent=m.bsfcGkWh+' g/kWh';$('capacityCalc').textContent=(m.fuelCapacityRatio*100).toFixed(1)+'%';$('effCalc').textContent=(m.thermalEfficiency*100).toFixed(1)+'%';$('geometryCheck').textContent=m.displacementMismatchPct+'% mismatch';$('inductionStat').textContent=m.induction;$('panelTitle').textContent=`${c.disp.toFixed(1)}L ${c.layout} ${c.cyl} · ${c.family}`;$('buildStatus').textContent=`${c.cyl}-cylinder architecture · ${m.induction}`;$('stressRead').textContent=m.stress>75?'CRITICAL':m.stress>50?'HIGH':m.stress>28?'MODERATE':'LOW';$('reliabilityRead').textContent=`${Math.max(0,100-m.stress*.55)}%`;
+ $('hpStat').textContent=fmt(m.hp);$('torqueStat').textContent=fmt(m.torque);$('bmeRead').textContent=m.bMEPbar+' bar';$('valveAreaRead').textContent=m.valveAreaCm2+' cm²';$('dispCalc').textContent=m.geometricDisplacementL+' L';$('airFlowCalc').textContent=m.airMassFlowKgS+' kg/s';$('fuelFlowCalc').textContent=m.fuelFlowLph+' L/h';$('bsfcCalc').textContent=m.bsfcGkWh+' g/kWh';$('capacityCalc').textContent=(m.fuelCapacityRatio*100).toFixed(1)+'%';$('effCalc').textContent=(m.thermalEfficiency*100).toFixed(1)+'%';$('geometryCheck').textContent=m.displacementMismatchPct+'% mismatch';$('inductionStat').textContent=m.induction;$('panelTitle').textContent=`${c.disp.toFixed(1)}L ${c.layout} ${c.cyl} · ${c.family}`;$('buildStatus').textContent=`${c.cyl}-cylinder architecture · ${m.induction}`;$('stressRead').textContent=m.stress>75?'CRITICAL':m.stress>50?'HIGH':m.stress>28?'MODERATE':'LOW';$('reliabilityRead').textContent=`${Math.max(0,100-m.stress*.55)}%`;
 
  drawGraphs(m,c); rebuildEngine(c);save();return m;}
 
@@ -102,7 +101,8 @@ function runStart(){if(state.run)return;state.run=true;state.runStart=performanc
 function stopRun(){state.run=false;$('dynoStatus').textContent=state.runData.length?'Test complete · '+state.runData.length+' samples':'Stopped';}
 $('runDyno').onclick=runStart;$('quickTest').onclick=()=>{setTab('dyno');runStart()};$('stopDyno').onclick=stopRun;$('saveRun').onclick=()=>{if(!state.runData.length){$('dynoStatus').textContent='Run a test first';return;}const blob=new Blob([JSON.stringify({date:new Date().toISOString(),configuration:config(),samples:state.runData},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='beam-dyno-run.json';a.click();URL.revokeObjectURL(a.href);$('dynoStatus').textContent='Run exported';};
 let audioCtx=null,osc=null,gain=null;function audioStart(){if(!state.sound)return;try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();if(!osc){osc=audioCtx.createOscillator();gain=audioCtx.createGain();osc.type='sawtooth';gain.gain.value=.012;osc.connect(gain).connect(audioCtx.destination);osc.start();}}catch{}}$('soundToggle').onclick=$('soundToggle').onclick=()=>{state.sound=!state.sound;$('soundToggle').textContent=`ENGINE SOUND: ${state.sound?'ON':'OFF'}`;if(!state.sound&&gain)gain.gain.value=0;else audioStart()};
-function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-(state.last||now))/1000);state.last=now;const c=config(),m=model(c);if(state.run){const ramp=num('ramp');state.runRpm=Math.min(c.redline,state.runRpm+ramp*dt);const progress=state.runRpm/c.redline;const curve=Math.max(.1,Math.sin(Math.PI*Math.pow(progress,.78))*.72+.28);state.rpm=state.runRpm;state.boost=m.boost*Math.min(1,Math.max(0,(progress-.2)*1.7));state.torque=m.torque*curve;state.hp=state.torque*state.rpm/5252;state.temp=Math.min(155,82+progress*44+(state.boost/100)*20-(c.cool-70)*.22-(Number($('radiator').value)-75)*.08-(Number($('fan').value)-70)*.035);state.egt=420+progress*480+(state.boost*4);state.oil=Math.max(8,58-state.temp*.12);state.afr=c.afr;state.stress=Math.min(100,m.stress+Math.max(0,state.temp-100)*.5+(state.rpm>c.redline*.92?15:0));state.reliability=Math.max(0,100-state.stress*.6);state.runData.push({rpm:Math.round(state.rpm),boost:+state.boost.toFixed(1),torque:Math.round(state.torque),hp:Math.round(state.hp),coolant:Math.round(state.temp),egt:Math.round(state.egt),oil:Math.round(state.oil)});if(state.runRpm>=c.redline){stopRun();}if(state.temp>132||state.stress>96||state.oil<15){state.fault=state.temp>132?'CRITICAL COOLANT TEMPERATURE':state.oil<15?'OIL PRESSURE FAILURE':'MECHANICAL FAILURE RISK';$('failureText').textContent=state.fault;$('failureText').classList.add('danger');stopRun();}}
+function valOr(id,fallback){const n=Number($(id)?.value);return Number.isFinite(n)?n:fallback;}
+function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-(state.last||now))/1000);state.last=now;const c=config(),m=model(c);if(state.run){const ramp=num('ramp');state.runRpm=Math.min(Math.min(c.redline,valOr('revCut',c.redline)),state.runRpm+ramp*dt);const runModel=model(c,state.runRpm);const progress=state.runRpm/c.redline;state.rpm=state.runRpm;state.boost=runModel.boost;state.torque=runModel.torque;state.hp=runModel.hp;state.temp=Math.min(155,82+progress*44+(state.boost/100)*20-(c.cool-70)*.22-(valOr('radiator',75)-75)*.08-(valOr('fan',70)-70)*.035);state.egt=420+progress*480+(state.boost*4);state.oil=Math.max(8,Number($('oilPressureTarget').value)-(state.temp-90)*.18);state.afr=c.afr;state.stress=Math.min(100,m.stress+Math.max(0,state.temp-100)*.5+(state.rpm>c.redline*.92?15:0));state.reliability=Math.max(0,100-state.stress*.6);state.runData.push({rpm:Math.round(state.rpm),boost:+state.boost.toFixed(1),torque:Math.round(state.torque),hp:Math.round(state.hp),coolant:Math.round(state.temp),egt:Math.round(state.egt),oil:Math.round(state.oil)});if(state.runRpm>=c.redline){stopRun();}if(state.temp>132||state.stress>96||state.oil<15){state.fault=state.temp>132?'CRITICAL COOLANT TEMPERATURE':state.oil<15?'OIL PRESSURE FAILURE':'MECHANICAL FAILURE RISK';$('failureText').textContent=state.fault;$('failureText').classList.add('danger');stopRun();}}
  else {state.rpm+=(850-state.rpm)*dt*2;state.boost+=(0-state.boost)*dt*2;state.torque=0;state.hp=0;state.temp+=(82-state.temp)*dt*.12;state.egt+=(420-state.egt)*dt*.4;state.oil+=(48-state.oil)*dt*.5;state.stress=m.stress;state.reliability=Math.max(0,100-m.stress*.55);}
  $('rpmRead').textContent=fmt(state.rpm);$('boostRead').textContent=state.boost.toFixed(1);$('tempRead').textContent=fmt(state.temp);$('oilRead').textContent=fmt(state.oil);$('afrRead').textContent=state.afr.toFixed(1);$('egtRead').textContent=fmt(state.egt);$('liveTorque').textContent=fmt(state.torque);$('liveHP').textContent=fmt(state.hp);$('stressRead').textContent=state.stress>75?'CRITICAL':state.stress>50?'HIGH':state.stress>28?'MODERATE':'LOW';$('reliabilityRead').textContent=`${fmt(state.reliability)}%`;if(osc&&audioCtx){osc.frequency.setTargetAtTime(32+state.rpm/30,audioCtx.currentTime,.08);gain.gain.setTargetAtTime(state.sound?.012:0,audioCtx.currentTime,.1);}state.phase+=dt*(state.rpm/60)*Math.PI*2/2;for(const p of moving){const a=state.phase+p.phase;p.piston.position.y=.12+Math.sin(a)*.19;p.rod.rotation.z=Math.sin(a)*.22;}orbit.update();renderer.render(scene,camera);}
 restore();if(!$('scSizeCustom').value)$('scSizeCustom').value=$('scSize').value;renderTurboEditors();updateOutputs();requestAnimationFrame(tick);document.addEventListener('pointerdown',()=>{if(state.sound)audioStart()},{once:true});
