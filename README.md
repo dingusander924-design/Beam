@@ -1,31 +1,33 @@
 # Beam — 3D Engine Lab
 
-Beam is an offline-first Android engine-building and testing simulator. The main workshop is a procedural 3D engine assembly built with Three.js and bundled into the app; no remote assets or CDN are required at runtime.
+Beam is currently focused exclusively on engine building, component tuning and engine testing. The car builder, vehicle dynamics, open-world scenarios and vehicle add-on features have been removed from the active project scope.
 
-## Current simulator systems
+## Engine builder
 
-- Modular engine architecture controls: piston, rotary, opposed-piston and radial families; inline, V, flat/boxer, W, VR, radial and custom-bank layouts; 1–32 cylinders/rotors; displacement, bore, stroke, bank angle and cycle controls.
-- Rotating assembly and valvetrain tuning: compression, redline, cam profile, valve springs, rotating mass, internal strength, forged components and dry-sump option.
-- Forced induction: up to eight turbochargers, selectable parallel/sequential/compound/staged arrangement, compressor size, boost, turbine A/R and spool response.
-- Custom supercharger system: Roots, twin-screw, centrifugal, axial-flow, electric and custom positive-displacement types, with adjustable size, drive ratio, boost and efficiency. Supercharger and turbo combinations are supported in the model.
-- Fuel, ignition, air/fuel, exhaust and cooling controls.
-- Dyno sweep, live RPM/boost/temperature/oil/AFR/EGT/torque/power telemetry, power and boost graphs, JSON run export, stress and failure warnings.
-- Secondary car workshop with vehicle type, drivetrain, transmission, gearing, mass, chassis, suspension, tires and brakes.
-- Local build persistence, synthesized engine audio and touch-friendly landscape UI.
+- Engine architectures: reciprocating piston, rotary, opposed-piston and radial; inline, V, flat/boxer, W, VR, radial and custom-bank layouts; 1–32 cylinders/rotors; bore, stroke, displacement, bank angle and cycle controls.
+- Rotating assembly: compression ratio, redline, cam profile, valve springs, rotating mass, internal strength, forged components and dry-sump configuration.
+- Forced induction: up to eight turbochargers with parallel/sequential/compound/staged arrangement controls, compressor flow rating, boost, turbine A/R and spool response.
+- Superchargers: Roots, twin-screw, centrifugal, axial-flow, electric and custom positive-displacement options, with adjustable size, drive ratio, boost and efficiency.
+- Component materials: independent PBR finishes for block, head, liners, pistons, rods, crank, intake, exhaust, turbine and compressor housing.
 
-## Material and manufacturing system
+## Engine tuning and testing
 
-The 3D workshop offers independent PBR finish selection for major engine components, including billet/cast aluminum, titanium, forged/cast iron, stainless steel, fiber-weave, copper, nickel, ceramic, rubber and paint finishes. CC0 ambientCG color, normal, roughness and metalness maps are downloaded during CI and packaged into the offline APK. The material presets also feed approximate density-based engine mass and relative strength factors into build estimates. This is a simplified model, not validated metallurgy, fatigue or thermal analysis.
+- Part-by-part tuning: cam duration/lift/lobe separation, valve dimensions and spring rate, injector flow and pressure, pump capacity, ignition advance, rev limit, oil pump/pressure, radiator/fan, intercooler, exhaust diameter/restriction, wastegate and boost controller.
+- Equation-based calculations: geometric displacement from bore/stroke/cylinder count; ideal-gas manifold density; air mass flow from displacement, RPM and volumetric efficiency; fuel demand from AFR; injector and pump capacity; fuel-energy and BSFC-based brake power; torque from power and angular speed; valve curtain flow capacity; exhaust pressure drop and pumping loss; supercharger parasitic power; compressor heating/intercooler outlet temperature; and BMEP.
+- Dyno testing evaluates each RPM operating point with the engine model rather than applying an arbitrary sinusoidal torque curve. Telemetry includes RPM, boost, coolant, oil pressure, AFR, EGT, torque and power.
+- Tuning saves locally and can be exported. Dyno runs can be exported as JSON.
 
-## Simulation scope and accuracy
+## Calculation accuracy and limits
 
-This is an engineering-oriented game simulation, not a validated engine-design package. Power, torque, airflow, boost interaction, thermal load, reliability and failure indicators are estimates based on simplified models. They are not suitable for real-world engine design, safety decisions or component selection. The 3D assembly is procedural visualization with animated piston/rod motion; it is not a finite-element or full gas-dynamics simulation. The catalog is broad and modular, but does not claim to represent literally every physically possible engine.
+Geometry-derived displacement and unit conversions are direct calculations from the entered dimensions. Airflow, fuel delivery, power, torque, temperature and pressure results are calculated from explicit engineering equations and the entered inputs.
 
-## Build Android APK
+They are not guaranteed to equal a real engine's output without measured inputs and calibration. Volumetric efficiency, combustion efficiency, BSFC, injector rating, compressor flow, exhaust geometry, heat rejection and other operating parameters must come from measured component data or validated maps. Where data is not entered, Beam uses documented baseline assumptions. The resulting power/torque is therefore a physics-based model prediction, not a physical dyno measurement. Imported measured dyno data and calibration against actual engine test results are the next accuracy upgrades.
 
-GitHub Actions builds a debug APK on pushes to `main` and manual workflow dispatch. The build bundles Three.js locally, then packages `www/` with Capacitor. The APK is uploaded as the `beam-engine-lab-debug-apk` workflow artifact.
+Material strength and failure-risk indicators remain comparative heuristics; they are not finite-element stress, fatigue-life or certified safety calculations. The 3D assembly is a visualization, not a full CFD/FEA model.
 
-Local commands:
+## Android build
+
+GitHub Actions builds a debug APK on pushes to `main` and manual workflow dispatch. Three.js and PBR textures are bundled for offline use. The APK is uploaded as the `beam-engine-lab-debug-apk` workflow artifact.
 
 ```bash
 npm install
