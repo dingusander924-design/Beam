@@ -1,8 +1,8 @@
 {
-  "name": "beam-engine-lab",
-  "version": "2.0.0",
+  "name": "beam-engine-works",
+  "version": "3.0.0",
   "private": true,
-  "description": "Offline 3D engine construction, tuning, dyno testing and vehicle workshop for Android.",
+  "description": "Original offline Android engine design and manufacturing tycoon game.",
   "license": "UNLICENSED",
   "scripts": {
     "build": "esbuild src/main.js --bundle --minify --format=esm --outfile=www/app.js",

@@ -1,7 +1,0 @@
-{
-  "appId": "com.custom.v16beam",
-  "appName": "Beam Engine Lab",
-  "webDir": "www",
-  "server": { "androidScheme": "https" },
-  "android": { "backgroundColor": "#080d17" }
-}
