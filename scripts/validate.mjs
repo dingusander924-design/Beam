@@ -14,3 +14,6 @@ assert.match(html,/<script type=\"module\" src=\"\.\/app\.js\"><\/script>/,'The 
 assert.doesNotMatch(html,/<script[^>]+src=\"https?:/i,'No remote scripts may be loaded.');
 assert.doesNotMatch(html,/<link[^>]+href=\"https?:/i,'No remote stylesheets may be loaded.');
 console.log('Beam validation passed: offline Capacitor shell, bundled Three.js 3D engine, modular engine builder, up-to-eight-turbo controls, custom supercharger, dyno telemetry/graphs, car workshop, local saves and synthesized audio.');
+if(!html.includes('id="sandboxSection"'))throw new Error('Sandbox feature panel missing');
+for(const id of ['camDuration','injectorFlow','oilPressureTarget','tirePressure','brakeBias','modCatalog','launchScenario','saveGarage'])if(!html.includes('id="'+id+'"'))throw new Error('Missing expansion control '+id);
+if(!source.includes('BEAM_EXPANSION_V1'))throw new Error('Beam expansion runtime missing');
